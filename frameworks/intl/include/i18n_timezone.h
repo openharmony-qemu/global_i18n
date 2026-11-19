@@ -15,6 +15,7 @@
 #ifndef OHOS_GLOBAL_I18N_TIMEZONE_H
 #define OHOS_GLOBAL_I18N_TIMEZONE_H
 
+#include <atomic>
 #include <cstdint>
 #include <map>
 #include <mutex>
@@ -104,7 +105,7 @@ private:
     static std::string cityDisplayNameCacheLocale;
     static std::string appDefaultTimeZoneID;
     static bool initAvailableZoneInfo;
-    static bool initSupportedLocales;
+    static std::atomic<bool> initSupportedLocales;
     static bool ReadTimeZoneData(const char *xmlPath);
     icu::TimeZone* GetTimeZone();
     static std::string FindCityDisplayNameFromXml(std::string &cityID, std::string &locale);
