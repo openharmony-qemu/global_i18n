@@ -81,7 +81,7 @@ std::mutex I18nTimeZone::initSupportedLocalesMutex;
 std::mutex I18nTimeZone::cityDisplayNameMutex;
 std::mutex I18nTimeZone::appDefaultTimeZoneIDMutex;
 bool I18nTimeZone::initAvailableZoneInfo = false;
-bool I18nTimeZone::initSupportedLocales = false;
+std::atomic<bool> I18nTimeZone::initSupportedLocales = false;
 
 std::map<int, std::string> I18nTimeZone::categoryNum2TimezoneWN {
     {0, "Africa/Abidjan"},
@@ -625,7 +625,15 @@ I18nTimeZone::I18nTimeZone(std::string &id, bool isZoneID)
         }
     } else {
         GetAvailableZoneCityIDs();
-        if (city2TimeZoneID.find(id) == city2TimeZoneID.end()) {
+        std::string timezoneID;
+        {
+            std::lock_guard<std::mutex> lock(initZoneInfoMutex);
+            auto iter = city2TimeZoneID.find(id);
+            if (iter != city2TimeZoneID.end()) {
+                timezoneID = iter->second;
+            }
+        }
+        if (timezoneID.empty()) {
             std::string defaultTimeZoneID = I18nTimeZone::GetAppDefaultTimeZoneID();
             if (!defaultTimeZoneID.empty()) {
                 icu::UnicodeString unicodeZoneID(defaultTimeZoneID.data(), defaultTimeZoneID.length());
@@ -634,7 +642,6 @@ I18nTimeZone::I18nTimeZone(std::string &id, bool isZoneID)
             }
             timezone = icu::TimeZone::createDefault();
         } else {
-            std::string timezoneID = city2TimeZoneID.at(id);
             icu::UnicodeString unicodeZoneID(timezoneID.data(), timezoneID.length());
             timezone = icu::TimeZone::createTimeZone(unicodeZoneID);
         }
@@ -1037,11 +1044,11 @@ std::map<std::string, std::string> I18nTimeZone::FindCityDisplayNameMap(std::str
 
 bool I18nTimeZone::GetSupportedLocales()
 {
-    if (initSupportedLocales) {
+    if (initSupportedLocales.load(std::memory_order_acquire)) {
         return true;
     }
     std::lock_guard<std::mutex> lock(initSupportedLocalesMutex);
-    if (initSupportedLocales) {
+    if (initSupportedLocales.load(std::memory_order_relaxed)) {
         return true;
     }
 
@@ -1062,7 +1069,7 @@ bool I18nTimeZone::GetSupportedLocales()
         std::string localeStr = xmlPath.substr(displayNamePath.length(), localeStrLen);
         supportedLocales.insert(localeStr);
     }
-    initSupportedLocales = true;
+    initSupportedLocales.store(true, std::memory_order_release);
     return true;
 }
 
@@ -1077,7 +1084,14 @@ std::string I18nTimeZone::GetFallBack(std::string &requestLocaleStr)
     }
     std::vector<LocaleInfo*> matchLocaleList;
     std::unique_ptr<LocaleInfo> requestLocale = std::make_unique<LocaleInfo>(requestLocaleStr);
-    for (auto it = supportedLocales.begin(); it != supportedLocales.end(); ++it) {
+    std::set<std::string> supportedLocalesSnapshot;
+    {
+        // Take a snapshot under the same mutex that guards the lazy population of supportedLocales,
+        // so the iteration below never observes a partially constructed set.
+        std::lock_guard<std::mutex> lock(initSupportedLocalesMutex);
+        supportedLocalesSnapshot = supportedLocales;
+    }
+    for (auto it = supportedLocalesSnapshot.begin(); it != supportedLocalesSnapshot.end(); ++it) {
         std::string tempLocaleStr = it->data();
         tempLocaleStr = StrReplaceAll(tempLocaleStr, "_", "-");
         LocaleInfo* tempLocale = new LocaleInfo(tempLocaleStr);
@@ -1115,9 +1129,13 @@ void I18nTimeZone::SetBestMatchLocale(const std::string& key, const std::string&
 std::string I18nTimeZone::GetCityDisplayName(std::string &cityID, std::string &localeStr)
 {
     GetAvailableZoneCityIDs();
-    if (availableZoneCityIDs.find(cityID) == availableZoneCityIDs.end()) {
-        HILOG_ERROR_I18N("I18nTimeZone::GetCityDisplayName: %{public}s is not supported cityID.", cityID.c_str());
-        return PseudoLocalizationProcessor("");
+    {
+        std::lock_guard<std::mutex> lock(initZoneInfoMutex);
+        if (availableZoneCityIDs.find(cityID) == availableZoneCityIDs.end()) {
+            HILOG_ERROR_I18N("I18nTimeZone::GetCityDisplayName: %{public}s is not supported cityID.",
+                cityID.c_str());
+            return PseudoLocalizationProcessor("");
+        }
     }
     std::string requestLocaleStr = GetLocaleBaseName(localeStr);
     if (requestLocaleStr.empty()) {
@@ -1157,14 +1175,18 @@ std::string I18nTimeZone::GetLocaleBaseName(std::string &localeStr)
 std::string I18nTimeZone::GetTimezoneIdByCityId(const std::string &cityId)
 {
     GetAvailableZoneCityIDs();
-    if (city2TimeZoneID.find(cityId) == city2TimeZoneID.end()) {
+    std::lock_guard<std::mutex> lock(initZoneInfoMutex);
+    auto iter = city2TimeZoneID.find(cityId);
+    if (iter == city2TimeZoneID.end()) {
         return "";
     }
-    return city2TimeZoneID.at(cityId);
+    return iter->second;
 }
 
 std::unordered_map<std::string, std::pair<double, double>> I18nTimeZone::GetCityIdLatLonMap()
 {
+    GetAvailableZoneCityIDs();
+    std::lock_guard<std::mutex> lock(initZoneInfoMutex);
     return city2Latlon;
 }
 
@@ -1175,37 +1197,8 @@ std::vector<std::string> I18nTimeZone::GetTimezoneIdByLocation(const double x, c
     if (!CheckLatitudeAndLongitude(x, y)) {
         return tzIdList;
     }
-    std::map<int, std::string> categoryMap = GetTimeZoneCategoryMap(x, y);
-    std::vector<std::string> filePaths = FindTzData();
-    size_t fileCount = filePaths.size();
-    if (fileCount < 1) {
-        return tzIdList;
-    }
-    std::string preferredPath = GetPreferredPath(x, filePaths);
-    if (preferredPath.empty()) {
-        return tzIdList;
-    }
-    uint32_t width = 0;
-    uint32_t height = 0;
-    std::tie(width, height) = GetTzDataWidth(filePaths);
-    double calculateX = y * width / (TZ_X_PLUS * 1.0) + width / (TZ_HALF_OF_SIZE * 1.0);
-    double calculateY = x * ((height * fileCount) / (TZ_X_PLUS * TZ_HALF_OF_SIZE * 1.0)) +
-                        (height * fileCount) / (TZ_HALF_OF_SIZE * 1.0);
-    uint16_t fixedX = static_cast<uint16_t>(calculateX);
-    uint16_t fixedY = static_cast<uint16_t>(calculateY);
-    if (ParamExceedScope(fixedX, fixedY, width, height * fileCount)) {
-        HILOG_ERROR_I18N("invalid width:%{public}d or height: %{public}d", fixedX, fixedY);
-        return tzIdList;
-    }
-    uint16_t actualHeight = fileCount > 1 ? (fixedY % height) : fixedY;
-    std::vector<int> pixel = GetColorData(fixedX, fixedY, actualHeight, preferredPath);
-    for (size_t i = 0; i < pixel.size(); i++) {
-        //255 is invalid pixel value required
-        if (pixel[i] != TZ_MAX_PIXEL_VALUE && categoryMap.find(pixel[i]) != categoryMap.end()) {
-            std::string zdId = categoryMap[pixel[i]];
-            tzIdList.push_back(zdId);
-        }
-    }
+    std::unique_ptr<TimeZoneLocation> tzLocation = std::make_unique<TimeZoneLocation>();
+    tzIdList = tzLocation->GetTimezoneByLocation(x, y);
 #endif
     return tzIdList;
 }
