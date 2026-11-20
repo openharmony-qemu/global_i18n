@@ -355,10 +355,9 @@ private:
     static std::string GetDisplayLanguageWithDialect(const std::string &language, const std::string &displayLocale);
     static std::string GetDisplayOverrideRegion(const std::string &region, const std::string &displayLocale);
     static std::string ComputeLocale(const std::string &displayLocale);
-    static void ReadLangData(const char *langDataPath);
-    static void ReadRegionData(const char *regionDataPath);
-    static void SetSupportedDialectLocales(const char* key, const char* value);
-    static void SetRegion2DisplayName(const char* key, const char* value);
+    // The following helpers must be called with the corresponding mutex already held.
+    static void ReadLangDataLocked(const char *langDataPath);
+    static void ReadRegionDataLocked(const char *regionDataPath);
     static bool Is24HourLocale(const std::string& systemLocale);
     static bool HasDesignator(const std::string& inFormat, const char designator);
     static void QueryUpgradeLocale();
