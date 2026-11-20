@@ -656,11 +656,14 @@ bool LocaleConfig::IsSuggested(const string &language)
     vector<string> simCountries;
     GetCountriesFromSim(simCountries);
     GetRelatedLocales(relatedLocales, simCountries);
-    for (auto iter = relatedLocales.begin(); iter != relatedLocales.end();) {
-        if (extendWhiteLanguageList.find(*iter) == extendWhiteLanguageList.end()) {
-            iter = relatedLocales.erase(iter);
-        } else {
-            ++iter;
+    {
+        std::lock_guard<std::mutex> languageWhitelistLock(languageWhitelistMutex);
+        for (auto iter = relatedLocales.begin(); iter != relatedLocales.end();) {
+            if (extendWhiteLanguageList.find(*iter) == extendWhiteLanguageList.end()) {
+                iter = relatedLocales.erase(iter);
+            } else {
+                ++iter;
+            }
         }
     }
     string mainLanguage = GetMainLanguage(language, dialectMap);
@@ -673,11 +676,14 @@ bool LocaleConfig::IsSuggested(const std::string &language, const std::string &r
     unordered_set<string> relatedLocales;
     vector<string> countries { region };
     GetRelatedLocales(relatedLocales, countries);
-    for (auto iter = relatedLocales.begin(); iter != relatedLocales.end();) {
-        if (extendWhiteLanguageList.find(*iter) == extendWhiteLanguageList.end()) {
-            iter = relatedLocales.erase(iter);
-        } else {
-            ++iter;
+    {
+        std::lock_guard<std::mutex> languageWhitelistLock(languageWhitelistMutex);
+        for (auto iter = relatedLocales.begin(); iter != relatedLocales.end();) {
+            if (extendWhiteLanguageList.find(*iter) == extendWhiteLanguageList.end()) {
+                iter = relatedLocales.erase(iter);
+            } else {
+                ++iter;
+            }
         }
     }
     string mainLanguage = GetMainLanguage(language, dialectMap);
@@ -691,12 +697,15 @@ bool LocaleConfig::IsSuggestedV15(const string &language)
     vector<string> simCountries;
     GetCountriesFromSim(simCountries);
     GetRelatedLocalesV15(relatedLocales, simCountries);
-    auto iter = relatedLocales.begin();
-    while (iter != relatedLocales.end()) {
-        if (extendWhiteLanguageListV15.find(*iter) == extendWhiteLanguageListV15.end()) {
-            iter = relatedLocales.erase(iter);
-        } else {
-            ++iter;
+    {
+        std::lock_guard<std::mutex> languageWhitelistLock(languageWhitelistMutex);
+        auto iter = relatedLocales.begin();
+        while (iter != relatedLocales.end()) {
+            if (extendWhiteLanguageListV15.find(*iter) == extendWhiteLanguageListV15.end()) {
+                iter = relatedLocales.erase(iter);
+            } else {
+                ++iter;
+            }
         }
     }
     string mainLanguage = GetMainLanguage(language, dialectMapV15);
@@ -709,12 +718,15 @@ bool LocaleConfig::IsSuggestedV15(const std::string &language, const std::string
     unordered_set<string> relatedLocales;
     vector<string> countries { region };
     GetRelatedLocalesV15(relatedLocales, countries);
-    auto iter = relatedLocales.begin();
-    while (iter != relatedLocales.end()) {
-        if (extendWhiteLanguageListV15.find(*iter) == extendWhiteLanguageListV15.end()) {
-            iter = relatedLocales.erase(iter);
-        } else {
-            ++iter;
+    {
+        std::lock_guard<std::mutex> languageWhitelistLock(languageWhitelistMutex);
+        auto iter = relatedLocales.begin();
+        while (iter != relatedLocales.end()) {
+            if (extendWhiteLanguageListV15.find(*iter) == extendWhiteLanguageListV15.end()) {
+                iter = relatedLocales.erase(iter);
+            } else {
+                ++iter;
+            }
         }
     }
     string mainLanguage = GetMainLanguage(language, dialectMapV15);
@@ -1024,6 +1036,7 @@ std::string LocaleConfig::GetPseudoDisplayLanguage(const std::string &language)
 
 std::string LocaleConfig::ComputeLocale(const std::string &displayLocale)
 {
+    std::lock_guard<std::mutex> dialectLocaleLock(dialectLocaleMutex);
     if (supportedDialectLocales.size() == 0) {
         xmlKeepBlanksDefault(0);
         xmlDocPtr doc = xmlParseFile(SUPPORT_LOCALES_PATH);
@@ -1046,9 +1059,8 @@ std::string LocaleConfig::ComputeLocale(const std::string &displayLocale)
             std::map<std::string, std::string> localeInfoConfigs = {};
             LocaleInfo localeinfo(reinterpret_cast<const char*>(content), localeInfoConfigs);
             std::string maximizeLocale = localeinfo.Maximize();
-            const char* key = maximizeLocale.c_str();
-            const char* value = reinterpret_cast<const char*>(content);
-            SetSupportedDialectLocales(key, value);
+            supportedDialectLocales.insert(std::make_pair(maximizeLocale, std::string(
+                reinterpret_cast<const char*>(content))));
             xmlFree(content);
             cur = cur->next;
         }
@@ -1063,16 +1075,8 @@ std::string LocaleConfig::ComputeLocale(const std::string &displayLocale)
     return "";
 }
 
-void LocaleConfig::SetSupportedDialectLocales(const char* key, const char* value)
+void LocaleConfig::ReadLangDataLocked(const char *langDataPath)
 {
-    std::lock_guard<std::mutex> dialectLocaleLock(dialectLocaleMutex);
-    supportedDialectLocales.insert(
-        std::make_pair<std::string, std::string>(key, value));
-}
-
-void LocaleConfig::ReadLangData(const char *langDataPath)
-{
-    std::lock_guard<std::mutex> localeDisplayLock(locale2DisplayNameMutex);
     locale2DisplayName.clear();
     xmlKeepBlanksDefault(0);
     if (langDataPath == nullptr) {
@@ -1121,15 +1125,9 @@ void LocaleConfig::ReadLangData(const char *langDataPath)
     xmlFreeDoc(doc);
 }
 
-void LocaleConfig::SetRegion2DisplayName(const char* key, const char* value)
+void LocaleConfig::ReadRegionDataLocked(const char *regionDataPath)
 {
-    std::lock_guard<std::mutex> regionDisplayLock(region2DisplayNameMutex);
-    region2DisplayName.insert(
-        std::make_pair<std::string, std::string>(key, value));
-}
-
-void LocaleConfig::ReadRegionData(const char *regionDataPath)
-{
+    region2DisplayName.clear();
     xmlKeepBlanksDefault(0);
     if (regionDataPath == nullptr) {
         return;
@@ -1161,7 +1159,9 @@ void LocaleConfig::ReadRegionData(const char *regionDataPath)
             // 0 represents langid index, 1 represents displayname index
             const char* regionKey = reinterpret_cast<const char *>(regionContents[0]);
             const char* regionVal = reinterpret_cast<const char *>(regionContents[1]);
-            SetRegion2DisplayName(regionKey, regionVal);
+            if (regionKey != nullptr && regionVal != nullptr) {
+                region2DisplayName.insert(std::make_pair<std::string, std::string>(regionKey, regionVal));
+            }
         }
         for (size_t i = 0; i < ELEMENT_NUM; i++) {
             if (regionContents[i] != nullptr) {
@@ -1191,10 +1191,13 @@ string LocaleConfig::GetDisplayLanguageWithDialect(const std::string &localeStr,
     if (finalLocale.empty()) {
         return "";
     }
-    if (finalLocale.compare(currentDialectLocale) != 0) {
-        std::string xmlPath = LANG_PATH + finalLocale + ".xml";
-        ReadLangData(xmlPath.c_str());
-        currentDialectLocale = finalLocale;
+    {
+        std::lock_guard<std::mutex> localeDisplayLock(locale2DisplayNameMutex);
+        if (finalLocale.compare(currentDialectLocale) != 0) {
+            std::string xmlPath = LANG_PATH + finalLocale + ".xml";
+            ReadLangDataLocked(xmlPath.c_str());
+            currentDialectLocale = finalLocale;
+        }
     }
     std::string displayName;
     if (GetNameFromLocale2DisplayName(localeStr, displayName)) {
@@ -1228,33 +1231,35 @@ string LocaleConfig::GetDisplayOverrideRegion(const std::string &region, const s
     UErrorCode status = U_ZERO_ERROR;
     icu::Locale originLocale;
     icu::UnicodeString displayRegion;
-    if (displayLocale.compare(currentOverrideRegion) != 0) {
-        std::string xmlPath = REGION_PATH + displayLocale + ".xml";
-        region2DisplayName.clear();
-        ReadRegionData(xmlPath.c_str());
-        currentOverrideRegion = displayLocale;
+    {
+        std::lock_guard<std::mutex> regionDisplayLock(region2DisplayNameMutex);
+        if (displayLocale.compare(currentOverrideRegion) != 0) {
+            std::string xmlPath = REGION_PATH + displayLocale + ".xml";
+            ReadRegionDataLocked(xmlPath.c_str());
+            currentOverrideRegion = displayLocale;
+        }
+        auto iter = region2DisplayName.find(region);
+        if (iter != region2DisplayName.end()) {
+            return iter->second;
+        }
     }
-    if (region2DisplayName.find(region) != region2DisplayName.end()) {
-        return region2DisplayName.at(region);
+    icu::Locale locale = icu::Locale::forLanguageTag(displayLocale, status);
+    if (U_FAILURE(status)) {
+        return "";
+    }
+    if (IsValidRegion(region)) {
+        icu::LocaleBuilder builder = icu::LocaleBuilder().setRegion(region);
+        originLocale = builder.build(status);
     } else {
-        icu::Locale locale = icu::Locale::forLanguageTag(displayLocale, status);
-        if (U_FAILURE(status)) {
-            return "";
-        }
-        if (IsValidRegion(region)) {
-            icu::LocaleBuilder builder = icu::LocaleBuilder().setRegion(region);
-            originLocale = builder.build(status);
-        } else {
-            originLocale = icu::Locale::forLanguageTag(region, status);
-        }
-        if (U_FAILURE(status)) {
-            return "";
-        }
-        originLocale.getDisplayCountry(locale, displayRegion);
-        std::string result;
-        displayRegion.toUTF8String(result);
-        return result;
+        originLocale = icu::Locale::forLanguageTag(region, status);
     }
+    if (U_FAILURE(status)) {
+        return "";
+    }
+    originLocale.getDisplayCountry(locale, displayRegion);
+    std::string result;
+    displayRegion.toUTF8String(result);
+    return result;
 }
 
 string LocaleConfig::GetDisplayRegion(const string &region, const string &displayLocale, bool sentenceCase)
