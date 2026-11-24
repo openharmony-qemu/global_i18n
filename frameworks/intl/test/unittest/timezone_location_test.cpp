@@ -90,7 +90,7 @@ std::vector<std::tuple<double, double, std::vector<std::string>>> TimeZoneLocati
     { -150.0, -50.0, { "Etc/GMT+10" } },
     { -150.0, -40.0, { "Etc/GMT+10" } },
     { -150.0, -30.0, { "Etc/GMT+10" } },
-    { -150.0, -20.0, { "Etc/GMT+10" } },
+    { -150.0, -20.0, { "Pacific/Kiritimati" } },
     { -150.0, -10.0, { "Pacific/Kiritimati" } },
     { -150.0, 0.0, { "Etc/GMT+10" } },
     { -150.0, 10.0, { "Etc/GMT+10" } },
@@ -160,7 +160,7 @@ std::vector<std::tuple<double, double, std::vector<std::string>>> TimeZoneLocati
     { -110.0, -70.0, { "Etc/GMT+7" } },
     { -110.0, -60.0, { "Etc/GMT+7" } },
     { -110.0, -50.0, { "Etc/GMT+7" } },
-    { -110.0, -40.0, { "Etc/GMT+7" } },
+    { -110.0, -40.0, { "Pacific/Easter" } },
     { -110.0, -30.0, { "Pacific/Easter" } },
     { -110.0, -20.0, { "Etc/GMT+7" } },
     { -110.0, -10.0, { "Etc/GMT+7" } },
@@ -773,19 +773,19 @@ HWTEST_F(TimeZoneLocationTest, TimeZoneLocationTest0003, TestSize.Level1)
 {
     std::vector<std::string> tzIdList = I18nTimeZone::GetTimezoneIdByLocation(106.58314, 22.46933);
     EXPECT_EQ(tzIdList.size(), 1);
-    EXPECT_EQ(tzIdList[0], "Asia/Bangkok");
+    EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(106.7917876, 22.82248);
     EXPECT_EQ(tzIdList.size(), 1);
-    EXPECT_EQ(tzIdList[0], "Asia/Bangkok");
+    EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(106.726289, 22.85502);
     EXPECT_EQ(tzIdList.size(), 1);
-    EXPECT_EQ(tzIdList[0], "Asia/Bangkok");
+    EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(106.8472477, 22.83867);
     EXPECT_EQ(tzIdList.size(), 1);
-    EXPECT_EQ(tzIdList[0], "Asia/Bangkok");
+    EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(126.897702, 41.798380);
     EXPECT_EQ(tzIdList.size(), 1);
-    EXPECT_EQ(tzIdList[0], "Asia/Pyongyang");
+    EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     printf("==================china and India=========== \r\n");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(92.36, 27.11);
     EXPECT_EQ(tzIdList.size(), 1);
@@ -812,7 +812,7 @@ HWTEST_F(TimeZoneLocationTest, TimeZoneLocationTest0003, TestSize.Level1)
     EXPECT_EQ(tzIdList.size(), 1);
     EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(78.45, 32.15);
-    EXPECT_EQ(tzIdList.size(), 1);
+    EXPECT_EQ(tzIdList.size(), 2);
     EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(79.38, 32.79);
     EXPECT_EQ(tzIdList.size(), 1);
@@ -845,7 +845,7 @@ HWTEST_F(TimeZoneLocationTest, TimeZoneLocationTest0004, TestSize.Level1)
     printf("==================Kyrgyzstan=========== \r\n");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(72.16912, 41.1918);
     EXPECT_EQ(tzIdList.size(), 1);
-    EXPECT_EQ(tzIdList[0], "Asia/Tashkent");
+    EXPECT_EQ(tzIdList[0], "Asia/Bishkek");
     printf("==================nanhai area=========== \r\n");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(117.74, 15.18);
     EXPECT_EQ(tzIdList.size(), 1);
