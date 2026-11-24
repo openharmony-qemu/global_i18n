@@ -902,9 +902,9 @@ HWTEST_F(TimeZoneLocationTest, TimeZoneLocationTest0005, TestSize.Level1)
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(21.43, 42.00);
     EXPECT_TRUE(tzIdList.size() == 1 && tzIdList[0] == "Europe/Skopje");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(37.80, 48.01);
-    EXPECT_TRUE(tzIdList.size() == 1 && tzIdList[0] == "Europe/Kiev");
+    EXPECT_TRUE(tzIdList.size() == 1 && tzIdList[0] == "Europe/Kyiv");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(39.30, 48.57);
-    EXPECT_TRUE(tzIdList.size() == 1 && tzIdList[0] == "Europe/Kiev");
+    EXPECT_TRUE(tzIdList.size() == 1 && tzIdList[0] == "Europe/Kyiv");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(-59.79, -51.72);
     EXPECT_TRUE(tzIdList.size() == 1 && tzIdList[0] == "Atlantic/Stanley");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(147.79, 45.08);
@@ -950,9 +950,9 @@ HWTEST_F(TimeZoneLocationTest, TimeZoneLocationTest0006, TestSize.Level1)
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(99.30555, 22.41134);
     EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(99.34955, 22.70645);
-    EXPECT_EQ(tzIdList[0], "Asia/Yangon");
+    EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(73.92596, 39.92811);
-    EXPECT_EQ(tzIdList[0], "Asia/Bishkek");
+    EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
     tzIdList = I18nTimeZone::GetTimezoneIdByLocation(74.43203, 40.13523);
     EXPECT_EQ(tzIdList[0], "Asia/Shanghai");
 }
