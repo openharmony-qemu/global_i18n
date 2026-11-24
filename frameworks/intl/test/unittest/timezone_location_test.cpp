@@ -421,7 +421,7 @@ std::vector<std::tuple<double, double, std::vector<std::string>>> TimeZoneLocati
     { 30.0, 20.0, { "Africa/Khartoum" } },
     { 30.0, 30.0, { "Africa/Cairo" } },
     { 30.0, 40.0, { "Europe/Istanbul" } },
-    { 30.0, 50.0, { "Europe/Kiev" } },
+    { 30.0, 50.0, { "Europe/Kyiv" } },
     { 30.0, 60.0, { "Europe/Moscow" } },
     { 30.0, 70.0, { "Europe/Oslo" } },
     { 30.0, 80.0, { "Etc/GMT-2" } },
