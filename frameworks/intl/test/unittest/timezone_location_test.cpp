@@ -90,8 +90,8 @@ std::vector<std::tuple<double, double, std::vector<std::string>>> TimeZoneLocati
     { -150.0, -50.0, { "Etc/GMT+10" } },
     { -150.0, -40.0, { "Etc/GMT+10" } },
     { -150.0, -30.0, { "Etc/GMT+10" } },
-    { -150.0, -20.0, { "Pacific/Kiritimati" } },
-    { -150.0, -10.0, { "Pacific/Kiritimati" } },
+    { -150.0, -20.0, { "Etc/GMT+10" } },
+    { -150.0, -10.0, { "Etc/GMT+10" } },
     { -150.0, 0.0, { "Etc/GMT+10" } },
     { -150.0, 10.0, { "Etc/GMT+10" } },
     { -150.0, 20.0, { "Etc/GMT+10" } },
@@ -160,8 +160,8 @@ std::vector<std::tuple<double, double, std::vector<std::string>>> TimeZoneLocati
     { -110.0, -70.0, { "Etc/GMT+7" } },
     { -110.0, -60.0, { "Etc/GMT+7" } },
     { -110.0, -50.0, { "Etc/GMT+7" } },
-    { -110.0, -40.0, { "Pacific/Easter" } },
-    { -110.0, -30.0, { "Pacific/Easter" } },
+    { -110.0, -40.0, { "Etc/GMT+7" } },
+    { -110.0, -30.0, { "Etc/GMT+7" } },
     { -110.0, -20.0, { "Etc/GMT+7" } },
     { -110.0, -10.0, { "Etc/GMT+7" } },
     { -110.0, 0.0, { "Etc/GMT+7" } },
@@ -709,16 +709,16 @@ HWTEST_F(TimeZoneLocationTest, TimeZoneLocationTest0001, TestSize.Level1)
         vector<std::string> tz = I18nTimeZone::GetTimezoneIdByLocation(longitude, latitude);
         EXPECT_EQ(tz.size(), expects.size());
         if (tz.size() != expects.size()) {
-            printf("size not equals at line: %d\r\n", (index+31));
+            printf("size not equals at line: %d\r\n", (index+32));
         }
         for (unsigned int i = 0; i < tz.size(); i++) {
             if (i >= expects.size()) {
-                printf("at line: %d, tzid: %s, tzSize:%zd\r\n", (index+31), tz[i].c_str(), tz.size());
+                printf("at line: %d, tzid: %s, tzSize:%zd\r\n", (index+32), tz[i].c_str(), tz.size());
                 break;
             }
             EXPECT_EQ(tz[i], expects[i]);
             if (tz[i] != expects[i]) {
-                printf("at line: %d\r\n", (index+31));
+                printf("at line: %d\r\n", (index+32));
             }
         }
         ++index;
