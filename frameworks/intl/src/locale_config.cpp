@@ -2243,6 +2243,52 @@ I18nErrorCode LocaleConfig::SetSystemNumericalDatePattern(const std::string& ide
     return SetSystemLocale(ModifyExtParam(systemLocale, NUMERIC_DATE_KEY, extParam, CUST_EXT_PARAM_KEY), userId);
 }
 
+I18nErrorCode LocaleConfig::RestoreLocalizationSettings(int32_t userId)
+{
+    std::string defaultLanguage = ReadSystemParameter(DEFAULT_LANGUAGE_KEY, CONFIG_LEN);
+    std::string defaultLocale = ReadSystemParameter(DEFAULT_LOCALE_KEY, CONFIG_LEN);
+    if (defaultLanguage.empty() || defaultLocale.empty()) {
+        HILOG_ERROR_I18N("RestoreLocalizationSettings: get default value failed, language %{public}s, "
+            "locale %{public}s", defaultLanguage.c_str(), defaultLocale.c_str());
+        return I18nErrorCode::FAILED;
+    }
+    bool oldHourClock = Is24HourClock();
+    static const char *PREFERRED_LANGUAGES_KEY = "persist.global.preferredLanguages";
+    if (SetParameter(LANGUAGE_KEY.c_str(), defaultLanguage.c_str()) != 0) {
+        HILOG_ERROR_I18N("RestoreLocalizationSettings: reset language failed.");
+        return I18nErrorCode::RESTORE_LOCALIZATION_SETTINGS_FAILED;
+    }
+    if (SetParameter(LOCALE_KEY.c_str(), defaultLocale.c_str()) != 0) {
+        HILOG_ERROR_I18N("RestoreLocalizationSettings: reset locale failed.");
+        return I18nErrorCode::RESTORE_LOCALIZATION_SETTINGS_FAILED;
+    }
+    if (SetParameter(HOUR_KEY.c_str(), "default") != 0) {
+        HILOG_ERROR_I18N("RestoreLocalizationSettings: reset 24-hour clock failed.");
+        return I18nErrorCode::RESTORE_LOCALIZATION_SETTINGS_FAILED;
+    }
+    if (SetParameter(PREFERRED_LANGUAGES_KEY, "") != 0) {
+        HILOG_ERROR_I18N("RestoreLocalizationSettings: reset preferred languages failed.");
+        return I18nErrorCode::RESTORE_LOCALIZATION_SETTINGS_FAILED;
+    }
+    bool newHourClock = Is24HourClock();
+    std::string effectiveLanguage = ComputeEffectiveLanguage(defaultLocale, defaultLanguage);
+#ifdef SUPPORT_MULTI_USER
+    std::string localId = (userId != -1) ? std::to_string(userId) : "";
+    MultiUsers::SaveLanguage(localId, defaultLanguage);
+    MultiUsers::SaveLocale(localId, defaultLocale);
+    MultiUsers::SaveIs24Hour(localId, "default");
+#endif
+#ifdef SUPPORT_GRAPHICS
+    UpdateConfiguration(defaultLocale, effectiveLanguage, oldHourClock, newHourClock, userId);
+    if (oldHourClock != newHourClock) {
+        PublishCommonEvent(EventFwk::CommonEventSupport::COMMON_EVENT_TIME_CHANGED, userId);
+    }
+    return PublishCommonEvent(EventFwk::CommonEventSupport::COMMON_EVENT_LOCALE_CHANGED, userId);
+#else
+    return I18nErrorCode::SUCCESS;
+#endif
+}
+
 std::string LocaleConfig::NumberPatternToHex(const std::string& groupingSymbol, const std::string& decimalSymbol)
 {
     std::string hex;

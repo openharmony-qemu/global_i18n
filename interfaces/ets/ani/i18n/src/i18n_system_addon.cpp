@@ -83,6 +83,8 @@ const std::vector<ani_native_function> I18nSystemAddon::METHODS = {
         reinterpret_cast<void *>(SetSystemNumericalDatePattern) },
     ani_native_function { "getUsingNumericalDatePattern", nullptr,
         reinterpret_cast<void *>(GetUsingNumericalDatePattern) },
+    ani_native_function { "restoreLocalizationSettings", nullptr,
+        reinterpret_cast<void *>(RestoreLocalizationSettings) },
     ani_native_function { "getSystemLocaleInstance", nullptr, reinterpret_cast<void *>(GetSystemLocaleInstance) },
 };
 
@@ -785,6 +787,27 @@ ani_string I18nSystemAddon::GetUsingNumericalDatePattern([[maybe_unused]] ani_en
         return nullptr;
     }
     return VariableConverter::StringToAniStr(env, identifier);
+}
+
+ani_boolean I18nSystemAddon::RestoreLocalizationSettings(ani_env *env, [[maybe_unused]] ani_object object)
+{
+    I18nErrorCode err = I18nServiceAbilityClient::RestoreLocalizationSettings();
+    HILOG_INFO_I18N("I18nSystemAddon::RestoreLocalizationSettings with code %{public}d",
+        static_cast<int32_t>(err));
+    if (err == I18nErrorCode::SUCCESS) {
+        return true;
+    }
+    switch (err) {
+        case I18nErrorCode::NOT_SYSTEM_APP:
+            ErrorUtil::AniThrow(env, I18N_NOT_SYSTEM_APP, "", "");
+            break;
+        case I18nErrorCode::NO_PERMISSION:
+            ErrorUtil::AniThrow(env, I18N_NO_PERMISSION, "", "");
+            break;
+        default:
+            HILOG_ERROR_I18N("RestoreLocalizationSettings: Restore localization settings failed.");
+    }
+    return false;
 }
 
 ani_object I18nSystemAddon::GetSystemLocaleInstance([[maybe_unused]] ani_env *env,

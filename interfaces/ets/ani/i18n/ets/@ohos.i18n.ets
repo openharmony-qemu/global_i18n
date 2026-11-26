@@ -269,6 +269,7 @@ namespace i18n {
         native static getSystemNumericalDatePatterns(): Map<string, string>;
         native static setSystemNumericalDatePattern(identifier: string): void;
         native static getUsingNumericalDatePattern(): string;
+        native static restoreLocalizationSettings(): boolean;
         native static getSystemLocaleInstance(): Intl.Locale;
     }
 

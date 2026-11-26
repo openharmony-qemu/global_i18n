@@ -639,6 +639,25 @@ HWTEST_F(I18nServiceTest, I18nServiceFuncTest035, TestSize.Level1)
     err = I18nServiceAbilityClient::GetUsingNumericalDatePattern(identifier);
     EXPECT_EQ(identifier, "d-M-y");
 }
+
+/**
+ * @tc.name: I18nServiceFuncTest036
+ * @tc.desc: Test I18nServiceAbilityClient RestoreLocalizationSettings
+ * @tc.type: FUNC
+ */
+HWTEST_F(I18nServiceTest, I18nServiceFuncTest036, TestSize.Level1)
+{
+    InitTestEnvironment();
+    AddNativeTokenTypeAndPermissions();
+    LocaleConfig::SetSystemLanguage("en-Latn-US");
+    LocaleConfig::SetSystemRegion("US");
+    LocaleConfig::Set24HourClock("true");
+    I18nErrorCode err = I18nServiceAbilityClient::RestoreLocalizationSettings();
+    EXPECT_EQ(err, I18nErrorCode::SUCCESS);
+    EXPECT_EQ(LocaleConfig::GetSystemLanguage(), "zh-Hans");
+    EXPECT_EQ(LocaleConfig::GetSystemRegion(), "CN");
+    EXPECT_FALSE(LocaleConfig::Is24HourClock());
+}
 } // namespace I18n
 } // namespace Global
 } // namespace OHOS

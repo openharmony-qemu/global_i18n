@@ -2033,6 +2033,23 @@ HWTEST_F(I18nTest, I18nFuncTest078, TestSize.Level1)
     Currency currencyRegionOnly("US");
     EXPECT_EQ(currencyRegionOnly.GetISO4217Code(), "");
 }
+
+/**
+ * @tc.name: I18nFuncTest079
+ * @tc.desc: Test Currency RestoreLocalizationSettings
+ * @tc.type: FUNC
+ */
+HWTEST_F(I18nTest, I18nFuncTest079, TestSize.Level1)
+{
+    LocaleConfig::SetSystemLanguage("en-Latn-US");
+    LocaleConfig::SetSystemRegion("US");
+    LocaleConfig::Set24HourClock("true");
+    I18nErrorCode err = LocaleConfig::RestoreLocalizationSettings();
+    EXPECT_EQ(err, I18nErrorCode::SUCCESS);
+    EXPECT_EQ(LocaleConfig::GetSystemLanguage(), "zh-Hans");
+    EXPECT_EQ(LocaleConfig::GetSystemRegion(), "CN");
+    EXPECT_FALSE(LocaleConfig::Is24HourClock());
+}
 } // namespace I18n
 } // namespace Global
 } // namespace OHOS

@@ -223,6 +223,15 @@ public:
      */
     static I18nErrorCode SetSystemNumericalDatePattern(const std::string& identifier, int32_t userId = -1);
 
+    /**
+     * @brief Restore system language, region, 24-hour clock and other localization settings
+     * to factory default values.
+     *
+     * @param userId Indicates update user id.
+     * @return I18nErrorCode Return SUCCESS indicates that the restore was successful.
+     */
+    static I18nErrorCode RestoreLocalizationSettings(int32_t userId = -1);
+
     static TemperatureType GetTemperatureType();
     static std::string GetTemperatureName(const TemperatureType& type);
     static WeekDay GetFirstDayOfWeek();

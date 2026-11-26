@@ -231,6 +231,13 @@ public:
      */
     static I18nErrorCode SetSystemNumericalDatePattern(const std::string& identifier);
 
+    /**
+     * @brief I18n service entry for restoring localization settings to factory defaults.
+     *
+     * @return I18nErrorCode Return SUCCESS indicates that the restore was successful.
+     */
+    static I18nErrorCode RestoreLocalizationSettings();
+
     static std::string GetLanguageFromUserId(int32_t userId);
 
 private:
