@@ -96,6 +96,7 @@ int I18nFuncTest075(void);
 int I18nFuncTest076(void);
 int I18nFuncTest077(void);
 int I18nFuncTest078(void);
+int I18nFuncTest079(void);
 } // namespace I18n
 } // namespace Global
 } // namespace OHOS

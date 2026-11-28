@@ -94,6 +94,7 @@ std::vector<napi_property_descriptor> I18nSystemAddon::GetI18nSystemProperty()
         DECLARE_NAPI_STATIC_FUNCTION("getSystemNumericalDatePatterns", GetSystemNumericalDatePatterns),
         DECLARE_NAPI_STATIC_FUNCTION("getUsingNumericalDatePattern", GetUsingNumericalDatePattern),
         DECLARE_NAPI_STATIC_FUNCTION("setSystemNumericalDatePattern", SetSystemNumericalDatePattern),
+        DECLARE_NAPI_STATIC_FUNCTION("restoreLocalizationSettings", RestoreLocalizationSettings),
     };
     return properties;
 }
@@ -1547,6 +1548,26 @@ napi_value I18nSystemAddon::SetSystemNumericalDatePattern(napi_env env, napi_cal
                 "I18nSystemAddon::SetSystemNumericalDatePattern: Set system numerical date pattern failed.");
     }
     return nullptr;
+}
+
+napi_value I18nSystemAddon::RestoreLocalizationSettings(napi_env env, napi_callback_info info)
+{
+    I18nErrorCode err = I18nServiceAbilityClient::RestoreLocalizationSettings();
+    HILOG_INFO_I18N("I18nSystemAddon::RestoreLocalizationSettingsImpl with code %{public}d",
+        static_cast<int32_t>(err));
+    if (err != I18nErrorCode::SUCCESS) {
+        switch (err) {
+            case I18nErrorCode::NOT_SYSTEM_APP:
+                ErrorUtil::NapiThrowBusinessError(env, I18N_NOT_SYSTEM_APP, "", "", true);
+                break;
+            case I18nErrorCode::NO_PERMISSION:
+                ErrorUtil::NapiThrowBusinessError(env, I18N_NO_PERMISSION, "", "", true);
+                break;
+            default:
+                HILOG_ERROR_I18N("RestoreLocalizationSettingsImpl: Restore localization settings failed.");
+        }
+    }
+    return VariableConvertor::CreateBoolean(env, err == I18nErrorCode::SUCCESS);
 }
 } // namespace I18n
 } // namespace Global

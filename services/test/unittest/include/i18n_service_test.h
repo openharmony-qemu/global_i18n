@@ -54,6 +54,7 @@ int I18nServiceFuncTest032(void);
 int I18nServiceFuncTest033(void);
 int I18nServiceFuncTest034(void);
 int I18nServiceFuncTest035(void);
+int I18nServiceFuncTest036(void);
 } // namespace I18n
 } // namespace Global
 } // namespace OHOS

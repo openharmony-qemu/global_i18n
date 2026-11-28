@@ -191,6 +191,11 @@ I18nErrorCode I18nServiceAbilityClient::SetSystemNumericalDatePattern(const std:
         identifier);
 }
 
+I18nErrorCode I18nServiceAbilityClient::RestoreLocalizationSettings()
+{
+    return CallI18nServiceMethod(&II18nServiceAbility::RestoreLocalizationSettings, "RestoreLocalizationSettings");
+}
+
 std::string I18nServiceAbilityClient::GetLanguageFromUserId(int32_t userId)
 {
     I18nErrorCode err = I18nErrorCode::SUCCESS;

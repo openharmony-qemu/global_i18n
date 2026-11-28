@@ -523,6 +523,28 @@ ErrCode I18nServiceAbility::SetSystemNumericalDatePattern(const std::string& ide
     return ERR_OK;
 }
 
+ErrCode I18nServiceAbility::RestoreLocalizationSettings(int32_t& code)
+{
+    int pid = getpid();
+    StartTask(pid);
+    I18nErrorCode errCode = CheckPermission();
+    if (errCode != I18nErrorCode::SUCCESS) {
+        HILOG_ERROR_I18N("I18nServiceAbility::RestoreLocalizationSettings: Check permission failed.");
+        code = static_cast<int32_t>(errCode);
+        FinishTask(pid);
+        return ERR_OK;
+    }
+#ifdef SUPPORT_MULTI_USER
+    int32_t userId = GetCallingUserId();
+    errCode = LocaleConfig::RestoreLocalizationSettings(userId);
+#else
+    errCode = LocaleConfig::RestoreLocalizationSettings();
+#endif
+    code = static_cast<int32_t>(errCode);
+    FinishTask(pid);
+    return ERR_OK;
+}
+
 ErrCode I18nServiceAbility::GetLanguageFromUserId(int32_t userId, std::string& language)
 {
     return ERR_OK;
